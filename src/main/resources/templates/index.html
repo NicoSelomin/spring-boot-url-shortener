@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        /* CARD */
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            margin-bottom: 25px;
+        }
+
+        /* FORM */
+        .input-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 240px;
+            padding: 14px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            font-size: 15px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 14px 28px;
+            border-radius: 8px;
+            border: none;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        /* ALERTS */
+        .alert {
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .alert-success {
+            background: #e6f4ea;
+            color: #1e7e34;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #fdecea;
+            color: #b21f2d;
+            border: 1px solid #f5c6cb;
+        }
+
+        .short-url-result {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .copy-btn {
+            background: #28a745;
+        }
+
+        /* TABLE */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #555;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .short-link {
+            color: #667eea;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>🔗 URL Shortener</h1>
+        <p>Make your long URLs short and manageable</p>
+    </div>
+
+    <!-- SHORTENER -->
+    <div class="card">
+        <div th:if="${error}" class="alert alert-error">
+            <span th:text="${error}"></span>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success">
+            <strong>Success!</strong> Your short URL has been created.
+            <div class="short-url-result">
+                <input type="text" th:value="${shortUrl}" id="shortUrl" readonly>
+                <button class="copy-btn" onclick="copyToClipboard()">Copy</button>
+            </div>
+        </div>
+
+        <form action="/shorten" method="post">
+            <div class="input-group">
+                <input type="text" name="url" placeholder="Enter your long URL (https://example.com)" required>
+                <button type="submit">Shorten URL</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- LIST -->
+    <div class="card">
+        <h2 style="margin-bottom:15px;">Recent URLs</h2>
+
+        <div th:if="${urls.isEmpty()}" class="empty-state">
+            No URLs shortened yet.
+        </div>
+
+        <div th:unless="${urls.isEmpty()}" class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Short URL</th>
+                    <th>Original URL</th>
+                    <th>Clicks</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="url : ${urls}">
+                    <td>
+                        <a th:href="@{/{code}(code=${url.shortCode})}"
+                           th:text="${url.shortCode}"
+                           target="_blank"
+                           class="short-link"></a>
+                    </td>
+                    <td th:text="${url.originalUrl}"></td>
+                    <td><span class="badge" th:text="${url.clickCount}"></span></td>
+                    <td th:text="${#temporals.format(url.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                    <td>
+                        <form th:action="@{/delete/{id}(id=${url.id})}" method="post">
+                            <button class="delete-btn"
+                                    onclick="return confirm('Are you sure?')">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function copyToClipboard() {
+        const input = document.getElementById('shortUrl');
+        input.select();
+        document.execCommand('copy');
+        alert('Short URL copied!');
+    }
+</script>
+</body>
+</html>
